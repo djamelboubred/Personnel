@@ -39,9 +39,39 @@ taux_annuel = 0.029       # 2.9%
 duree_annees = 25
 n_mois = duree_annees*12
 
+# =========================
+# Fonction
+# =========================
+
+def jauge_cashflow(val):
+    blocks = int(max(min((val + 300) / 800 * 10, 10), 0))
+    bar = "█" * blocks + "░" * (10 - blocks)
+    return bar
+
+def indicateur_cashflow(cashflow_mensuel):
+    if cashflow_mensuel >= 500:
+        return Text("🟢 Cashflow exceptionnel", style="bold green4")
+    elif cashflow_mensuel >= 300:
+        return Text("🟢 Cashflow très confortable", style="bold green3")
+    elif cashflow_mensuel >= 150:
+        return Text("🟢 Cashflow confortable", style="bold green")
+    elif cashflow_mensuel >= 50:
+        return Text("🟢 Léger excédent de trésorerie", style="bold green1")
+    elif cashflow_mensuel >= 0:
+        return Text("🟡 Équilibre de trésorerie", style="bold yellow")
+    elif cashflow_mensuel >= -50:
+        return Text("🟠 Très léger effort d’épargne", style="bold yellow3")
+    elif cashflow_mensuel >= -150:
+        return Text("🟠 Effort d’épargne modéré", style="bold orange3")
+    elif cashflow_mensuel >= -300:
+        return Text("🔴 Effort d’épargne significatif", style="bold orange4")
+    else:
+        return Text("🔴 Effort d’épargne lourd", style="bold red")
+
+
 # Calcul mensualité exacte
-mensualite = capital * (taux_annuel/12) / (1 - (1 + taux_annuel/12)**(-n_mois))
-bien["Mensualite_credit"] = mensualite
+mensualite_credit = capital * (taux_annuel/12) / (1 - (1 + taux_annuel/12)**(-n_mois))
+bien["Mensualite_credit"] = mensualite_credit
 
 # =========================
 # Calcul intérêts annuels année par année
@@ -53,7 +83,7 @@ for annee in range(duree_annees):
     for mois in range(12):
         interet_mois = capital_restant * (taux_annuel/12)
         interet_annee += interet_mois
-        capital_restant -= mensualite - interet_mois
+        capital_restant -= mensualite_credit - interet_mois
     interets_annuels.append(interet_annee)
 
 # On prend uniquement la première année pour l’histogramme
@@ -105,17 +135,6 @@ loyer_mensuel_brut = bien["Loyer_mensuel"] + bien["Loyer_Garage"]
 
 def euro(val):
     return f"{val:,.2f} €".replace(",", " ")
-
-#def ligne(label, value):
-#    print(f"│ {label:<45} {value:>12}")
-
-#def separateur():
-#    print("├" + "─"*60 + "┤")
-
-#def titre(txt):
-#    print("\n┌" + "─"*60 + "┐")
-#    print(f"│ {txt.center(58)} │")
-#    print("├" + "─"*60 + "┤")
 
 
 console = Console()
@@ -188,7 +207,47 @@ table_fiscal.add_row(f"Revenu après impôt ({taux_impot}%)", euro(revenu_apres_
 
 console.print(table_fiscal)
 
+##
+##  TABLE 6 CASHFLOW
+##
 
+cashflow_mensuel = loyer_mensuel_apres_charges - mensualite_credit
+cashflow_annuel = cashflow_mensuel * 12
+
+# Couleur dynamique selon le cashflow
+style_cf = "bold green" if cashflow_mensuel >= 0 else "bold red"
+
+table_cashflow = Table(
+    title="💸 Cashflow",
+    title_style="bold magenta"
+)
+
+table_cashflow.add_column("Période", style="white")
+table_cashflow.add_column("Montant", justify="right", style=style_cf)
+
+table_cashflow.add_row(
+    "Cashflow mensuel",
+    f"{cashflow_mensuel:,.0f} € / mois".replace(",", " ")
+)
+
+table_cashflow.add_row(
+    "Cashflow annuel",
+    f"{cashflow_annuel:,.0f} € / an".replace(",", " ")
+)
+
+console.print(table_cashflow)
+
+
+# Affichage
+msg = indicateur_cashflow(cashflow_mensuel)
+console.print(Panel(msg, title="📌 Analyse du cashflow", expand=False))
+
+msg = Text(
+    f"Jauge : {jauge_cashflow(cashflow_mensuel)}",
+    style=indicateur_cashflow(cashflow_mensuel).style
+)
+
+console.print(Panel(msg, title="📊 Indicateur visuel", expand=False))
 ##
 ##  TABLE 5 RENTABILITE DE L'INVESTISSEMENT
 ##
@@ -273,4 +332,54 @@ plt.title(f"Récapitulatif LMNP réel - {bien['Nom']}")
 plt.ylabel("Montant annuel (€)")
 plt.legend()
 plt.ylim(0, revenu_annuel_brut*1.5)
+plt.show()
+
+
+
+
+
+
+# =========================
+# Données fiscales
+# =========================
+revenu = revenu_annuel_brut
+charges = charges_totales
+resultat = revenu_net_imposable  # peut être négatif
+
+plt.figure(figsize=(8, 5))
+
+# Revenu (toujours positif)
+plt.bar("Fiscal", revenu, color="lightgreen", label="Revenu brut")
+
+# Charges vers le bas
+plt.bar("Fiscal", -charges, color="salmon", label="Charges totales")
+
+# Résultat fiscal
+color_resultat = "green" if resultat >= 0 else "red"
+plt.bar("Fiscal", resultat, bottom=0, color=color_resultat, label="Résultat fiscal")
+
+# Ligne zéro
+plt.axhline(0, color="black", linewidth=1)
+
+# Labels
+if revenu > 0:
+    plt.text(0, revenu/2, f"Revenu\n{revenu:.0f} €",
+             ha="center", va="center", fontweight="bold")
+
+if charges > 0:
+    plt.text(0, -charges/2, f"Charges\n{charges:.0f} €",
+             ha="center", va="center", fontweight="bold")
+
+plt.text(
+    0,
+    resultat + (revenu * 0.05 if resultat >= 0 else -revenu * 0.05),
+    f"Résultat fiscal\n{resultat:.0f} €",
+    ha="center",
+    fontweight="bold"
+)
+
+plt.title(f"Résultat fiscal LMNP – {bien['Nom']}")
+plt.ylabel("Montant annuel (€)")
+plt.legend()
+plt.tight_layout()
 plt.show()
