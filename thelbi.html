@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Quelle heure est-il ?</title>
+<meta name="claude:search" content="Parcours romantique en français : une horloge où « miss you » remplace l’heure, la question « M’aimes-tu ? » avec un bouton NON impossible à cliquer, un jeu pour attraper des cœurs, puis une chasse au trésor d’énigmes jusqu’à un message d’amour final. Fond rose poudré, écriture manuscrite.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Parisienne&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg1:#ffe3ea; --bg2:#ffc9d8; --ink:#7a1f3d; --soft:#b5476b; --rose:#e8456f;
+  --face:#fff8fa; --ring:#f7a8bf; --btn1:#f0587f; --btn2:#d93a66; --btnText:#fff;
+  --glow:rgba(232,69,111,.28);
+  --script:"Parisienne","Snell Roundhand","Brush Script MT",cursive;
+  --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg1:#2a1030; --bg2:#4a1636; --ink:#ffd6e2; --soft:#f2a2bc; --rose:#ff7a9e;
+    --face:#3a1a3e; --ring:#8a3a63; --btn1:#ff7a9e; --btn2:#e8456f; --btnText:#3a0f22;
+    --glow:rgba(255,122,158,.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg1:#2a1030; --bg2:#4a1636; --ink:#ffd6e2; --soft:#f2a2bc; --rose:#ff7a9e;
+  --face:#3a1a3e; --ring:#8a3a63; --btn1:#ff7a9e; --btn2:#e8456f; --btnText:#3a0f22;
+  --glow:rgba(255,122,158,.3);
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100%;overflow-x:hidden;
+  background:radial-gradient(ellipse at 50% 20%,var(--bg1),var(--bg2));
+  background-color:var(--bg2);background-attachment:fixed;
+  color:var(--ink);font-family:var(--serif);text-align:center;display:flex;
+}
+main{width:100%;max-width:520px;margin:auto;padding:24px 20px;box-sizing:border-box}
+.screen{display:none;flex-direction:column;align-items:center;gap:20px}
+.screen.on{display:flex;animation:fade .8s forwards;opacity:0}
+@keyframes fade{to{opacity:1}}
+h1{font-family:var(--script);font-weight:400;font-size:clamp(2.4rem,10vw,3.8rem);margin:0;line-height:1.15;text-shadow:0 2px 18px var(--glow)}
+h2{font-family:var(--script);font-weight:400;font-size:clamp(2.2rem,9vw,3rem);margin:0}
+p{margin:0;font-size:1.25rem;color:var(--soft);line-height:1.4}
+.big{font-family:var(--script);font-size:clamp(1.8rem,7vw,2.5rem);color:var(--ink);line-height:1.3}
+button{
+  font-family:var(--script);font-size:1.6rem;color:var(--btnText);
+  background:linear-gradient(135deg,var(--btn1),var(--btn2));
+  border:0;border-radius:999px;padding:.4em 1.5em .5em;cursor:pointer;
+  box-shadow:0 8px 26px var(--glow);transition:transform .2s,box-shadow .2s;
+}
+button:hover{transform:scale(1.06)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button[hidden]{display:none}
+button.ghost{background:none;color:var(--soft);box-shadow:none;font-size:1.25rem;text-decoration:underline}
+.beat{animation:beat 1.8s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.07)}30%{transform:scale(1)}45%{transform:scale(1.05)}}
+
+/* horloge */
+#clockWrap{width:min(86vw,380px);aspect-ratio:1;display:none;opacity:0;transform:scale(.4) rotate(-12deg)}
+#clockWrap.show{display:block;animation:pop .9s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes pop{to{opacity:1;transform:scale(1) rotate(0)}}
+svg{width:100%;height:100%;overflow:visible}
+.face{fill:var(--face);stroke:var(--ring);stroke-width:5;filter:drop-shadow(0 10px 30px var(--glow))}
+.tick{fill:var(--rose);font-size:20px;text-anchor:middle;dominant-baseline:central}
+.word{font-family:var(--script);fill:var(--ink);text-anchor:middle;font-size:74px}
+.colon{fill:var(--rose);font-size:34px;text-anchor:middle;dominant-baseline:central;animation:beat 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.orbit{fill:var(--rose);font-size:26px;text-anchor:middle;dominant-baseline:central}
+#msg{opacity:0;transition:opacity 1.2s .9s;min-height:5.5em}
+#msg.show{opacity:1}
+#msg .now{font-size:1.2rem;margin-bottom:6px}
+
+/* M'aimes-tu */
+#love{display:none;flex-direction:column;align-items:center;gap:16px;opacity:0;min-height:12em}
+#love.show{display:flex;animation:fade 1.2s forwards}
+.choices{display:flex;align-items:center;justify-content:center;gap:22px;min-height:6em}
+.yes{font-size:1.7rem}
+.no{font-size:1.4rem;background:var(--face);color:var(--soft);box-shadow:0 4px 14px var(--glow);animation:none;border:2px solid var(--ring)}
+.no.run{position:fixed;z-index:10;transition:left .25s,top .25s}
+#final{display:none;font-family:var(--script);font-size:clamp(2.4rem,10vw,3.6rem);line-height:1.2;margin:0;text-shadow:0 2px 18px var(--glow)}
+#final.show{display:block;animation:pop .9s cubic-bezier(.2,1.4,.4,1) forwards;opacity:0;transform:scale(.4)}
+#goOn{display:none}
+#goOn.show{display:inline-block}
+
+/* jeu */
+#counter{font-family:var(--script);font-size:2rem;color:var(--ink)}
+#field{
+  position:relative;width:100%;height:min(58vh,460px);overflow:hidden;
+  border:2px dashed var(--ring);border-radius:24px;background:var(--face);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;
+}
+.h{position:absolute;top:-70px;cursor:pointer;color:var(--rose);line-height:1;animation:fall linear forwards;filter:drop-shadow(0 4px 8px var(--glow))}
+@keyframes fall{to{transform:translateY(calc(var(--fh) + 90px))}}
+.poof{animation:poof .35s forwards!important}
+@keyframes poof{to{transform:scale(1.8);opacity:0}}
+
+/* chasse */
+.dots{font-size:1.8rem;color:var(--rose);letter-spacing:.25em}
+#riddle{font-size:1.45rem;color:var(--ink);max-width:30em}
+input{
+  font-family:var(--serif);font-size:1.4rem;text-align:center;width:min(80vw,320px);
+  padding:.5em 1em;border-radius:999px;border:2px solid var(--ring);background:var(--face);color:var(--ink);
+}
+#fb,#hint{min-height:1.6em;font-size:1.15rem}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.icon{font-size:4rem;animation:beat 1.8s ease-in-out infinite}
+
+.float{position:fixed;bottom:-40px;pointer-events:none;color:var(--rose);animation:rise linear forwards;z-index:5}
+@keyframes rise{to{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .beat,.colon,.icon,.shake{animation:none}
+  #clockWrap.show{animation:none;opacity:1;transform:none}
+  #final.show{animation:none;opacity:1;transform:none}
+  .float{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 1. Horloge + M'aimes-tu -->
+  <section class="screen on" id="s-clock">
+    <h1>Quelle heure est-il ?</h1>
+    <p id="lead">J’ai quelque chose à te montrer…</p>
+    <button type="button" class="beat" id="btn">Voir l’heure</button>
+
+    <div id="clockWrap" role="img" aria-label="Horloge qui affiche miss you">
+      <svg viewBox="0 0 320 320" aria-hidden="true">
+        <circle class="face" cx="160" cy="160" r="150"/>
+        <g id="ticks"></g>
+        <g id="orbit"><text class="orbit" x="160" y="34">♥</text></g>
+        <text class="word" x="160" y="150">miss</text>
+        <text class="colon" x="160" y="168">♥</text>
+        <text class="word" x="160" y="238">you</text>
+      </svg>
+    </div>
+
+    <div id="msg">
+      <p class="now" id="now"></p>
+      <p class="big">Peu importe l’heure,<br>tu me manques.</p>
+    </div>
+
+    <div id="love">
+      <h2 id="ask">M’aimes-tu ?</h2>
+      <div class="choices" id="choices">
+        <button type="button" class="yes" id="yes">OUI</button>
+        <button type="button" class="no" id="no">NON</button>
+      </div>
+      <p id="final">On va se marier ma chérie insh'Allah</p>
+      <button type="button" id="goOn">Et maintenant, un petit jeu…</button>
+    </div>
+  </section>
+
+  <!-- 2. Attrape-cœurs -->
+  <section class="screen" id="s-intro">
+    <h1>Attrape mes cœurs</h1>
+    <p>Chaque cœur qui tombe est une pensée pour toi.<br>Attrape-en <b id="goalTxt">10</b>…</p>
+    <button type="button" class="beat" id="start">C’est parti</button>
+  </section>
+
+  <section class="screen" id="s-game">
+    <div id="counter">0 / 10</div>
+    <div id="field" aria-label="Zone de jeu : touche les cœurs"></div>
+  </section>
+
+  <!-- 3. Chasse au trésor -->
+  <section class="screen" id="s-bridge">
+    <div class="icon">🗝️</div>
+    <h1>Bravo, mon amour !</h1>
+    <p>Mais ce n’est pas fini…<br>Un trésor est caché quelque part.<br>Résous mes énigmes pour le trouver.</p>
+    <button type="button" class="beat" id="hunt">Commencer la chasse</button>
+  </section>
+
+  <section class="screen" id="s-riddle">
+    <div class="dots" id="dots" aria-label="Progression"></div>
+    <p id="riddle" style="font-size:1.45rem;color:var(--ink)"></p>
+    <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse" placeholder="Ta réponse">
+    <button type="button" id="ok">Valider</button>
+    <div id="fb" aria-live="polite"></div>
+    <button type="button" class="ghost" id="hintBtn">Un indice, s’il te plaît</button>
+    <div id="hint"></div>
+  </section>
+
+  <section class="screen" id="s-end">
+    <div class="icon">💖</div>
+    <h1>Tu as trouvé le trésor</h1>
+    <p class="big" id="endMsg"></p>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  /* ====== À PERSONNALISER ======
+     answers = réponses acceptées (sans accents, en minuscules). */
+  var GOAL = 10;
+  var RIDDLES = [
+    {q:"Je bats sans jamais m’arrêter. Je suis dans ta poitrine, et dans la mienne quand je pense à toi. Qui suis-je ?",
+     answers:["coeur"], hint:"On en a plein sur cette page…"},
+    {q:"Je brille à ton doigt. Je suis un cercle sans fin, la plus belle des promesses. Qui suis-je ?",
+     answers:["alliance","bague"], hint:"On l’échange le jour J."},
+    {q:"Quand tu n’es pas là, c’est ce que je ressens le plus fort. Un mot de six lettres.",
+     answers:["manque"], hint:"Tu me … (tu l’as vu sur l’horloge !)"},
+    {q:"On se le promet pour la vie, devant tous ceux qu’on aime. Qu’est-ce que c’est ?",
+     answers:["mariage","marier"], hint:"Insh’Allah, bientôt…"}
+  ];
+  var FINAL = "Le plus beau des trésors, c’est toi. Je t’aime, ma chérie.";
+  /* ============================= */
+
+  var $=function(id){return document.getElementById(id)};
+  var NS='http://www.w3.org/2000/svg';
+  function show(id){
+    var all=document.querySelectorAll('.screen');
+    for(var i=0;i<all.length;i++)all[i].classList.remove('on');
+    $(id).classList.add('on');
+    window.scrollTo(0,0);
+  }
+  function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')}
+  function pad(n){return n<10?'0'+n:''+n}
+
+  function hearts(){
+    var c=['♥','❤','♡'];
+    for(var i=0;i<24;i++)(function(i){
+      setTimeout(function(){
+        var h=document.createElement('span');
+        h.className='float';h.textContent=c[i%3];
+        h.style.left=(Math.random()*96)+'vw';
+        h.style.fontSize=(16+Math.random()*30)+'px';
+        h.style.opacity=(.5+Math.random()*.5).toFixed(2);
+        h.style.animationDuration=(4+Math.random()*4)+'s';
+        document.body.appendChild(h);
+        setTimeout(function(){h.remove()},8500);
+      },i*140);
+    })(i);
+  }
+
+  /* --- Horloge --- */
+  var running=false;
+  for(var i=0;i<12;i++){
+    var a=i*30*Math.PI/180,t=document.createElementNS(NS,'text');
+    t.setAttribute('class','tick');
+    t.setAttribute('x',(160+122*Math.sin(a)).toFixed(1));
+    t.setAttribute('y',(160-122*Math.cos(a)).toFixed(1));
+    t.setAttribute('opacity',i%3===0?'1':'.55');
+    t.textContent='♥';$('ticks').appendChild(t);
+  }
+  function tick(){
+    if(!running)return;
+    var d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000;
+    $('orbit').setAttribute('transform','rotate('+(s*6).toFixed(2)+' 160 160)');
+    $('now').textContent='Il est '+pad(d.getHours())+'h'+pad(d.getMinutes())+', et tu me manques déjà.';
+    requestAnimationFrame(tick);
+  }
+  $('btn').addEventListener('click',function(){
+    $('btn').hidden=true;
+    $('lead').textContent='Regarde bien…';
+    $('clockWrap').classList.add('show');
+    $('msg').classList.add('show');
+    hearts();running=true;tick();
+    setTimeout(function(){
+      $('love').classList.add('show');
+      $('love').scrollIntoView({behavior:'smooth',block:'center'});
+    },3800);
+  });
+
+  /* --- OUI / NON --- */
+  var yes=$('yes'),no=$('no'),size=1.7,MAX=5;
+  function dodge(e){
+    if(e&&e.preventDefault)e.preventDefault();
+    size=Math.min(MAX,size+0.35);
+    yes.style.fontSize=size+'rem';
+    no.classList.add('run');
+    var w=no.offsetWidth,h=no.offsetHeight,px=e&&e.clientX,py=e&&e.clientY,x,y,k=0;
+    do{
+      x=Math.random()*(window.innerWidth-w-16)+8;
+      y=Math.random()*(window.innerHeight-h-16)+8;
+      k++;
+    }while(px!=null&&k<12&&Math.abs(x+w/2-px)<140&&Math.abs(y+h/2-py)<140);
+    no.style.left=x+'px';no.style.top=y+'px';
+  }
+  no.addEventListener('pointerenter',dodge);
+  no.addEventListener('pointerdown',dodge);
+  no.addEventListener('touchstart',dodge,{passive:false});
+  no.addEventListener('focus',function(){dodge();no.blur()});
+  no.addEventListener('click',dodge);
+  yes.addEventListener('click',function(){
+    $('ask').style.display='none';
+    $('choices').style.display='none';
+    $('final').classList.add('show');
+    hearts();setTimeout(hearts,1500);
+    setTimeout(function(){$('goOn').classList.add('show')},2800);
+  });
+  $('goOn').addEventListener('click',function(){running=false;show('s-intro')});
+
+  /* --- Attrape-cœurs --- */
+  var caught=0,timer=null,field=$('field'),chars=['♥','❤','💗','💖'];
+  $('goalTxt').textContent=GOAL;
+  function spawn(){
+    var h=document.createElement('span');
+    h.className='h';
+    h.textContent=chars[Math.floor(Math.random()*chars.length)];
+    h.style.fontSize=(40+Math.random()*26)+'px';
+    h.style.left=(Math.random()*(field.clientWidth-70)+4)+'px';
+    h.style.animationDuration=(3.2+Math.random()*2.8)+'s';
+    h.style.setProperty('--fh',field.clientHeight+'px');
+    h.addEventListener('pointerdown',function(e){
+      e.preventDefault();
+      if(h.classList.contains('poof'))return;
+      h.classList.add('poof');
+      setTimeout(function(){h.remove()},350);
+      caught++;
+      $('counter').textContent=Math.min(caught,GOAL)+' / '+GOAL;
+      if(caught>=GOAL)win();
+    });
+    h.addEventListener('animationend',function(){h.remove()});
+    field.appendChild(h);
+  }
+  function win(){
+    clearInterval(timer);
+    field.innerHTML='';
+    hearts();
+    setTimeout(function(){show('s-bridge')},900);
+  }
+  $('start').addEventListener('click',function(){
+    show('s-game');
+    caught=0;$('counter').textContent='0 / '+GOAL;
+    spawn();timer=setInterval(spawn,650);
+  });
+
+  /* --- Chasse au trésor --- */
+  var step=0;
+  function dots(){
+    var s='';
+    for(var i=0;i<RIDDLES.length;i++)s+=(i<step?'♥':'♡');
+    $('dots').textContent=s;
+  }
+  function load(){
+    dots();
+    $('riddle').textContent=RIDDLES[step].q;
+    $('answer').value='';$('fb').textContent='';$('hint').textContent='';
+    $('answer').focus();
+  }
+  function check(){
+    var v=norm($('answer').value);
+    if(!v)return;
+    var ok=RIDDLES[step].answers.some(function(a){return v.indexOf(norm(a))!==-1});
+    if(ok){
+      step++;
+      if(step>=RIDDLES.length){
+        show('s-end');
+        $('endMsg').textContent=FINAL;
+        hearts();setTimeout(hearts,1600);
+      }else{
+        $('fb').textContent='Oui, mon cœur ! Énigme suivante…';
+        dots();
+        setTimeout(load,900);
+      }
+    }else{
+      $('fb').textContent='Pas tout à fait… réessaie, mon amour.';
+      var a=$('answer');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake');
+    }
+  }
+  $('hunt').addEventListener('click',function(){show('s-riddle');load()});
+  $('ok').addEventListener('click',check);
+  $('answer').addEventListener('keydown',function(e){if(e.key==='Enter')check()});
+  $('hintBtn').addEventListener('click',function(){$('hint').textContent=RIDDLES[step].hint});
+})();
+</script>
+</body>
+</html>
